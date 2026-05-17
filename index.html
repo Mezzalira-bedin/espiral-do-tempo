@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Espiral Geológica</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      background: #07111f;
+      color: white;
+      font-family: Arial, Helvetica, sans-serif;
+      overflow: auto;
+    }
+
+    #spiral {
+      width: 100vw;
+      height: 140vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .tooltip {
+      position: absolute;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      padding: 10px;
+      border-radius: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s;
+      max-width: 320px;
+      z-index: 999;
+      font-size: 14px;
+    }
+
+    .modal-content {
+      background: #0f172a;
+      color: white;
+    }
+
+    .modal-body img {
+      width: 70%;
+      max-width: 420px;
+      border-radius: 12px;
+      margin: 15px auto;
+      display: block;
+    }
+
+    /* LEGENDA */
+
+    .legend {
+      position: fixed;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 18px;
+      z-index: 999;
+      backdrop-filter: blur(8px);
+      width: 260px;
+    }
+
+    .legend h3 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+
+    .legend-color {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      margin-top: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .legend-text b {
+      font-size: 15px;
+    }
+
+    .legend-text span {
+      color: #cbd5e1;
+      font-size: 13px;
+    }
+  </style>
+</head>
+
+<body>
+
+
+
+  <div class="legend">
+
+    <h3>Eras Geológicas</h3>
+
+    <div class="legend-item">
+      <div class="legend-color" style="background:#ef4444"></div>
+
+      <div class="legend-text">
+        <b>Arqueano</b>
+        <span>4 bilhões – 2,5 bilhões de anos</span>
+      </div>
+    </div>
+
+    <div class="legend-item">
+      <div class="legend-color" style="background:#f97316"></div>
+
+      <div class="legend-text">
+        <b>Proterozoico</b>
+        <span>2,5 bilhões – 541 milhões de anos</span>
+      </div>
+    </div>
+
+    <div class="legend-item">
+      <div class="legend-color" style="background:#22c55e"></div>
+
+      <div class="legend-text">
+        <b>Paleozoico</b>
+        <span>541 – 252 milhões de anos</span>
+      </div>
+    </div>
+
+    <div class="legend-item">
+      <div class="legend-color" style="background:#3b82f6"></div>
+
+      <div class="legend-text">
+        <b>Mesozoico</b>
+        <span>252 – 66 milhões de anos</span>
+      </div>
+    </div>
+
+    <div class="legend-item">
+      <div class="legend-color" style="background:#a855f7"></div>
+
+      <div class="legend-text">
+        <b>Cenozoico</b>
+        <span>66 milhões de anos – atual</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="spiral"></div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+
+
+  <div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle"></h5>
+
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal">
+          </button>
+
+        </div>
+
+        <div class="modal-body" id="modalBody"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    const data = [
+
+      {
+        era: "Arqueano",
+        tempo: "4 bilhões – 2,5 bilhões de anos",
+        periodo: "Arqueano",
+        vida: "Surgimento da vida primitiva, com os fósseis mais antigos conhecidos datando de cerca de 3,5 a 3,7 bilhões de anos. Os principais organismos eram procariontes (bactérias e cianobactérias).",
+        geo: " O planeta esfriou, permitindo a consolidação da crosta terrestre, a formação dos primeiros continentes e oceanos. Iniciaram-se os processos de tectônica de placas.",
+        atm: "Inicialmente composta por gases como metano, amônia e dióxido de carbono, com ausência quase total de oxigênio livre.",
+        gallery: ["img/arqueano.jpg",
+          "img/arqueano 2.jpg"]
+      },
+
+      {
+        era: "Proterozoico",
+        tempo: "2,5 bilhões – 541 milhões de anos",
+        periodo: "Proterozoico",
+        vida: "Surgimento dos primeiros organismos eucariontes e dos primeiros seres multicelulares. No final do período apareceram organismos mais complexos, como a fauna de Ediacara.",
+        geo: "Formação e estabilização de grandes continentes e escudos cristalinos. Houve intensa atividade tectônica, formação de cadeias montanhosas e grandes glaciações, incluindo possíveis episódios de “Terra Bola de Neve”.",
+        atm: "Aumento significativo do oxigênio devido à fotossíntese das cianobactérias, formando a camada de ozônio e tornando a atmosfera mais parecida com a atual.",
+        gallery: ["img/proterozoico.jpg",
+          "img/proterozoico2.jpg"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "541 – 485 milhões de anos",
+        periodo: "Cambriano",
+        vida: "Ocorreu a “Explosão Cambriana”, com rápido surgimento e diversificação de muitos grupos de seres vivos marinhos, como trilobitas, moluscos e os primeiros cordados. A vida ainda era exclusivamente aquática.",
+        geo: "Continentes ainda separados e mares rasos cobrindo grandes áreas da Terra. Houve intensa atividade tectônica e sedimentação marinha.",
+        atm: "Níveis de oxigênio aumentaram em relação aos períodos anteriores, permitindo maior diversidade de vida nos oceanos.",
+        gallery: ["img/cambriano1.jpg",
+          "img/cambriano2.png"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "485 – 444 milhões de anos",
+        periodo: "Ordoviciano",
+        vida: "Grande diversificação dos organismos marinhos, com abundância de trilobitas, braquiópodes e corais. Surgiram os primeiros peixes primitivos e as primeiras plantas terrestres simples. No final do período ocorreu uma extinção em massa causada pelas mudanças climáticas.",
+        geo: "Grandes mares rasos cobriam boa parte dos continentes. Houve movimentação tectônica e, no final do período, ocorreu uma intensa glaciação.",
+        atm: "Atmosfera relativamente rica em oxigênio, favorecendo a expansão da vida marinha.",
+        gallery: ["img/ordo1.jpg",
+          "img/ordo2.jpg"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "444 – 419 milhões de anos",
+        periodo: "Siluriano",
+        vida: "Desenvolvimento das primeiras plantas vasculares terrestres e surgimento dos primeiros artrópodes em terra firme. Nos mares, os peixes se diversificaram, incluindo espécies com mandíbulas.",
+        geo: "O clima tornou-se mais estável após as glaciações do Ordoviciano. Houve elevação do nível dos mares e intensa atividade tectônica em algumas regiões.",
+        atm: "Atmosfera com níveis de oxigênio mais elevados, favorecendo a expansão da vida em ambientes terrestres.",
+        gallery: ["img/siluriano1.jpg",
+          "img/siluriano2.jpeg"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "419 – 359 milhões de anos",
+        periodo: "Devoniano",
+        vida: "Conhecido como a “Idade dos Peixes”, houve grande diversificação dos peixes. Surgiram os primeiros anfíbios e grandes florestas com plantas vasculares. No final do período ocorreu uma extinção em massa que afetou principalmente a vida marinha.",
+        geo: "Formação de grandes cadeias montanhosas e continentes mais próximos entre si. O clima era predominantemente quente, com extensas áreas de mares rasos.",
+        atm: "Níveis elevados de oxigênio e aumento do gás carbônico devido à intensa atividade vegetal e geológica.",
+        gallery: ["img/devo1.jpg",
+          "img/devo2.avif"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "359 – 299 milhões de anos",
+        periodo: "Carbonífero",
+        vida: "Expansão das florestas de samambaias e licófitas. Grande diversidade de anfíbios e aparecimento dos primeiros répteis. Os insetos atingiram grandes tamanhos devido à elevada concentração de oxigênio.",
+        geo: "Formação de extensas florestas tropicais e grandes depósitos de carvão mineral. Os continentes continuaram se aproximando para formar a Pangeia.",
+        atm: "Altos níveis de oxigênio na atmosfera, favorecendo o surgimento de insetos gigantes e grande desenvolvimento vegetal.",
+        gallery: ["img/carbo1.jpg",
+          "img/carbo2.webp"
+        ]
+      },
+
+      {
+        era: "Paleozoico",
+        tempo: "299 – 252 milhões de anos",
+        periodo: "Permiano",
+        vida: "Diversificação dos répteis e expansão das gimnospermas. Muitos anfíbios ainda existiam, mas os répteis passaram a dominar ambientes terrestres. No final do período ocorreu a maior extinção em massa da história da Terra, afetando grande parte das espécies marinhas e terrestres.",
+        geo: "Formação completa do supercontinente Pangeia, com extensas áreas desérticas e intensa atividade tectônica. O clima tornou-se mais seco em várias regiões.",
+        atm: "Atmosfera com redução gradual dos níveis de oxigênio e clima mais árido em comparação ao Carbonífero.",
+        gallery: ["img/permiano1.jpg",
+          "img/permiano2.jpg"
+        ]
+      },
+
+      {
+        era: "Mesozoico",
+        tempo: "252 – 201 milhões de anos",
+        periodo: "Triássico",
+        vida: "Surgimento dos primeiros dinossauros e dos primeiros mamíferos. Répteis dominaram os ambientes terrestres e marinhos. As gimnospermas eram as plantas mais comuns. No final do período ocorreu uma extinção em massa.",
+        geo: "Os continentes estavam unidos formando a Pangeia. O clima era quente e seco em grande parte do planeta, com desertos extensos e início da separação continental.",
+        atm: "Atmosfera com níveis moderados de oxigênio e clima geralmente árido em muitas regiões.",
+        gallery: ["img/triassico1.jpg",
+          "img/triassico2.jpg"
+        ]
+      },
+
+      {
+        era: "Mesozoico",
+        tempo: "201 – 145 milhões de anos",
+        periodo: "Jurássico",
+        vida: "Grande expansão dos dinossauros, que dominaram os ambientes terrestres. Surgiram as primeiras aves e houve grande diversidade de répteis marinhos. As florestas de coníferas e outras gimnospermas eram predominantes.",
+        geo: "Início da fragmentação da Pangeia, formando novos oceanos e separando os continentes. O clima era quente e úmido em grande parte do planeta.",
+        atm: "Atmosfera com níveis relativamente altos de gás carbônico, favorecendo clima quente e vegetação abundante.",
+        gallery: ["img/jura1.jpg",
+          "img/jura2.jpg"
+        ]
+      },
+
+      {
+        era: "Mesozoico",
+        tempo: "145 – 66 milhões de anos",
+        periodo: "Cretáceo",
+        vida: "Grande diversidade de dinossauros, aves e mamíferos primitivos. Surgiram e se espalharam as plantas com flores (angiospermas). No final do período ocorreu a extinção dos dinossauros causada, principalmente, pelo impacto de um asteroide e intensas mudanças ambientais.",
+        geo: "Continuação da separação dos continentes e expansão dos oceanos. O clima era geralmente quente, com elevado nível do mar em várias regiões.",
+        atm: "Atmosfera rica em gás carbônico, contribuindo para temperaturas elevadas e clima relativamente estável.",
+        gallery: ["img/creta1.webp", "creta2.webp"]
+      },
+
+      {
+        era: "Cenozoico",
+        tempo: "66 – 23 milhões de anos",
+        periodo: "Paleoceno",
+        vida: "Grande expansão dos mamíferos após a extinção dos dinossauros. Surgiram novas espécies de aves e mamíferos primitivos, enquanto as florestas tropicais se espalharam em várias regiões do planeta.",
+        geo: "Os continentes continuaram se afastando até se aproximarem das posições atuais. O clima era quente e ocorreram movimentações tectônicas importantes.",
+        atm: "Atmosfera relativamente quente, com níveis elevados de gás carbônico em comparação aos atuais.",
+        gallery: ["img/pale1.jpg", "img/pale2.jpg"]
+      },
+
+      {
+        era: "Cenozoico",
+        tempo: "23 – 2,6 milhões de anos",
+        periodo: "Neógeno",
+        vida: "Expansão dos mamíferos e aves modernas. As gramíneas e savanas se espalharam, favorecendo grandes herbívoros. Surgiram os primeiros hominídeos, ancestrais dos seres humanos.",
+        geo: "Os continentes atingiram posições próximas das atuais. Houve formação de cadeias montanhosas modernas e mudanças climáticas que levaram ao resfriamento global.",
+        atm: "Atmosfera semelhante à atual, com redução gradual do gás carbônico e clima mais seco e frio em diversas regiões.",
+        gallery: ["img/neogeno1.jpg", "img/neogeno2.webp"]
+      },
+
+      {
+        era: "Cenozoico",
+        tempo: "2,6 milhões de anos – atual",
+        periodo: "Quaternário",
+        vida: "Desenvolvimento da fauna e flora modernas. Surgimento e evolução do gênero humano, incluindo o aparecimento do Homo sapiens. Muitas espécies de grandes mamíferos foram extintas ao longo do período.",
+        geo: "Continentes nas posições atuais, com ocorrência de glaciações e mudanças no nível dos mares. A paisagem terrestre foi bastante modificada pela ação do gelo, rios e vulcões.",
+        atm: "Atmosfera semelhante à atual, marcada por alternâncias entre períodos frios e mais quentes durante as eras glaciais.",
+        gallery: ["img/quate1.jpg" , "img/quate2.jpg"]
+      }
+
+    ];
+
+    const spacing = [
+      0, //1
+      6.2, //2
+      7.7, //3
+      8.7, //4
+      9.5, //5
+      10.4, //6
+      11.3, //7
+      12, //8
+      12.7, //9
+      13.3, //10
+      13.8, //11
+      14.2, //12
+      14.7, //13
+      15.2//14
+    ];
+
+    const eraColors = {
+      "Arqueano": "#ef4444",
+      "Proterozoico": "#f97316",
+      "Paleozoico": "#22c55e",
+      "Mesozoico": "#3b82f6",
+      "Cenozoico": "#a855f7"
+    };
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    const svg = d3.select("#spiral")
+      .append("svg")
+      .attr("viewBox", `-50 -50 ${width + 100} ${height + 100}`);
+
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    function spiralPoint(t) {
+
+      const radius = 55 + (t * 20);
+
+      return {
+        x: centerX + radius * Math.cos(t),
+        y: centerY + radius * Math.sin(t)
+      };
+
+    }
+
+    const line = d3.line()
+      .x(d => d.x)
+      .y(d => d.y);
+
+
+
+    for (let i = 0; i < data.length; i++) {
+
+      const start = spacing[i];
+      const end = spacing[i + 1] || spacing[i] + 0.4;
+
+      const segment = d3.range(start, end, 0.03)
+        .map(t => spiralPoint(t));
+
+      svg.append("path")
+        .datum(segment)
+        .attr("d", line)
+        .attr("fill", "none")
+        .attr("stroke", eraColors[data[i].era])
+        .attr("stroke-width", 8)
+        .attr("stroke-linecap", "round");
+
+    }
+
+
+
+    const points = data.map((d, i) => {
+
+      const pos = spiralPoint(spacing[i]);
+
+      return {
+        ...d,
+        x: pos.x,
+        y: pos.y
+      };
+
+    });
+
+    const tooltip = d3.select("#tooltip");
+
+    const node = svg.selectAll("g.node")
+      .data(points)
+      .enter()
+      .append("g")
+      .attr("transform", d => `translate(${d.x},${d.y})`);
+
+    node.append("circle")
+      .attr("r", 12)
+      .attr("fill", d => eraColors[d.era])
+      .attr("stroke", "white")
+      .attr("stroke-width", 2);
+
+    node.append("text")
+      .text((d, i) => i + 1)
+      .attr("text-anchor", "middle")
+      .attr("dy", ".35em")
+      .attr("fill", "white")
+      .attr("font-size", "8px");
+
+    // TOOLTIP
+
+    node
+      .on("mouseover", (event, d) => {
+
+        tooltip
+          .style("opacity", 1)
+          .html(`
+<b>${d.periodo}</b><br>
+<small>${d.tempo}</small><br><br>
+${d.desc}
+`)
+          .style("left", (event.pageX + 15) + "px")
+          .style("top", (event.pageY - 20) + "px");
+
+      })
+
+      .on("mouseout", () => {
+
+        tooltip.style("opacity", 0);
+
+      })
+
+      // MODAL
+
+      .on("click", (event, d) => {
+
+        document.getElementById("modalTitle").innerText =
+          d.periodo;
+
+        const container =
+          document.getElementById("modalBody");
+
+        container.innerHTML = `
+
+
+
+<p><b>Tempo:</b><br>${d.tempo}</p>
+
+<p>
+<b>Geologia:</b><br>
+${d.geo}<br><br>
+
+<b>Atmosfera:</b><br>
+${d.atm}<br><br>
+
+<b>Vida:</b><br>
+${d.vida}<br><br>
+
+
+
+
+
+
+</p>
+
+`;
+
+        const galleryDiv = document.createElement("div");
+
+        galleryDiv.style.display = "flex";
+        galleryDiv.style.flexWrap = "wrap";
+        galleryDiv.style.gap = "10px";
+        galleryDiv.style.justifyContent = "center";
+
+        d.gallery.forEach(img => {
+
+          const image = document.createElement("img");
+
+          image.src = img;
+
+          image.style.width = "300px";
+          image.style.borderRadius = "12px";
+          image.style.objectFit = "cover";
+
+          galleryDiv.appendChild(image);
+
+        });
+
+        container.appendChild(galleryDiv);
+
+        new bootstrap.Modal(
+          document.getElementById("imageModal")
+        ).show();
+
+      });
+
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+
+</html>
